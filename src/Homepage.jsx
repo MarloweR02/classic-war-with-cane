@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import AdminPanel from './AdminPanel.jsx'
 import PixelHeroes from './PixelHeroes.jsx'
 import './homepage.css'
-import AdminPanel from './AdminPanel.jsx'
 
 const MAX = 50
 
@@ -39,17 +39,17 @@ function Homepage() {
   const [notice, setNotice] = useState(null)
   const [loading, setLoading] = useState(false)
   const [minTH, setMinTH] = useState(1)
-  const tooLow = found && found.townHall < minTH
 
   const joined = found && players.some((p) => p.tag === found.tag)
   const full = players.length >= MAX
+  const tooLow = found && found.townHall < minTH
 
   useEffect(() => {
+    if (!popup.current.open) popup.current.showModal()
     fetch('/api/settings')
       .then((r) => r.json())
       .then((s) => setMinTH(s.minTownHall))
       .catch(() => { })
-    if (!popup.current.open) popup.current.showModal()
     fetch('/api/players')
       .then((r) => r.json())
       .then(setPlayers)
@@ -108,9 +108,12 @@ function Homepage() {
           <h1>Classic War with Viewers</h1>
           <p className="muted">One war per account each week.</p>
         </div>
-        <button className="ghost" onClick={() => popup.current.showModal()}>
-          War rules
-        </button>
+        <div className="row">
+          <button className="ghost" onClick={() => popup.current.showModal()}>
+            War rules
+          </button>
+          <AdminPanel minTH={minTH} onSave={setMinTH} />
+        </div>
       </header>
 
       <PixelHeroes />
@@ -142,6 +145,7 @@ function Homepage() {
 
         <section className="card">
           <h2>Join the war</h2>
+          {minTH > 1 && <p className="muted">Town Hall {minTH} and above.</p>}
           <form onSubmit={verify}>
             <label htmlFor="tag">Player tag</label>
             <div className="row">
@@ -169,10 +173,18 @@ function Homepage() {
                   Level {found.level} · Town Hall {found.townHall}
                 </small>
               </div>
-              <button className="primary" onClick={join} disabled={loading || joined || full}>
+              <button
+                className="primary"
+                onClick={join}
+                disabled={loading || joined || full || tooLow}
+              >
                 {joined ? 'Joined ✓' : full ? 'War full' : 'Join war'}
               </button>
             </div>
+          )}
+
+          {tooLow && !joined && (
+            <p className="error">Sorry, this war is for Town Hall {minTH} and above.</p>
           )}
 
           <p role="status" className={notice?.type}>
