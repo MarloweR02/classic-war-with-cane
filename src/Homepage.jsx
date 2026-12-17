@@ -15,8 +15,8 @@ const CLAN_RULES = [
 
 const STEPS = [
   ['1. Copy your player tag', 'Open your in-game profile and tap the tag under your name.'],
-  ['2. Verify your account', 'Paste the tag under “Join the war” and click Verify.'],
-  ['3. Reserve your spot', 'Check your name and Town Hall, then click Join war.'],
+  ['2. Verify your account', 'Paste the tag under “Join the war” and tap Verify.'],
+  ['3. Reserve your spot', 'Check your name and Town Hall, then tap Join war.'],
   ['4. Join the clan', 'Accept the invite when it’s sent, before war starts.'],
 ]
 
@@ -108,17 +108,18 @@ function Homepage() {
           <h1>Classic War with Viewers</h1>
           <p className="muted">One war per account each week.</p>
         </div>
-        <div className="row">
+        <div className="actions">
           <button className="ghost" onClick={() => popup.current.showModal()}>
             War rules
           </button>
+          <AdminPanel minTH={minTH} onSave={setMinTH} />
         </div>
       </header>
 
       <PixelHeroes />
 
       <div className="columns">
-        <section className="card">
+        <section className="card roster">
           <div className="card-head">
             <h2>Roster</h2>
             <span className="muted">{players.length} / {MAX}</span>
@@ -142,7 +143,7 @@ function Homepage() {
           )}
         </section>
 
-        <section className="card">
+        <section className="card join">
           <h2>Join the war</h2>
           {minTH > 1 && <p className="muted">Town Hall {minTH} and above.</p>}
           <form onSubmit={verify}>
