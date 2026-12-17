@@ -1,9 +1,12 @@
 import Home from './Homepage.jsx'
 
 function App() {
-  <>
-    < Home />
-  </>
+  return (
+    <>
+      < Home />
+    </>
+  )
+
 }
 
 export default App

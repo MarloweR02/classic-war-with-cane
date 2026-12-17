@@ -1,5 +1,7 @@
 function Homepage() {
-  <h1>homepage</h1>
+  return (
+    <h1>homepage</h1>
+  )
 }
 
 
