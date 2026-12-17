@@ -3,8 +3,6 @@ import AdminPanel from './AdminPanel.jsx'
 import PixelHeroes from './PixelHeroes.jsx'
 import './homepage.css'
 
-const MAX = 50
-
 const CLAN_RULES = [
   ['One war per account each week', 'Each player tag can join once every 7 days.'],
   ['Use both attacks', 'You have 24 hours on battle day.'],
@@ -38,17 +36,18 @@ function Homepage() {
   const [found, setFound] = useState(null)
   const [notice, setNotice] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [minTH, setMinTH] = useState(1)
+  const [settings, setSettings] = useState({ minTownHall: 1, maxPlayers: 50 })
 
   const joined = found && players.some((p) => p.tag === found.tag)
-  const full = players.length >= MAX
+  const { minTownHall: minTH, maxPlayers } = settings
+  const full = players.length >= maxPlayers
   const tooLow = found && found.townHall < minTH
 
   useEffect(() => {
     if (!popup.current.open) popup.current.showModal()
     fetch('/api/settings')
       .then((r) => r.json())
-      .then((s) => setMinTH(s.minTownHall))
+      .then(setSettings)
       .catch(() => { })
     fetch('/api/players')
       .then((r) => r.json())
@@ -112,7 +111,15 @@ function Homepage() {
           <button className="ghost" onClick={() => popup.current.showModal()}>
             War rules
           </button>
-          <AdminPanel minTH={minTH} onSave={setMinTH} />
+          <AdminPanel
+            settings={settings}
+            onSettings={setSettings}
+            onReset={() => {
+              setPlayers([])
+              setFound(null)
+              setNotice(null)
+            }}
+          />
         </div>
       </header>
 
@@ -122,9 +129,9 @@ function Homepage() {
         <section className="card roster">
           <div className="card-head">
             <h2>Roster</h2>
-            <span className="muted">{players.length} / {MAX}</span>
+            <span className="muted">{players.length} / {maxPlayers}</span>
           </div>
-          <progress value={players.length} max={MAX} aria-label="Spots filled" />
+          <progress value={players.length} max={maxPlayers} aria-label="Spots filled" />
           {players.length === 0 ? (
             <p className="muted empty">No players yet. Be the first to join.</p>
           ) : (

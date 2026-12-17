@@ -363,3 +363,12 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+input.full {
+  width: 100%;
+}
+.danger {
+  background: none;
+  color: #f87171;
+  border: 1px solid #f87171;
+}

@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const app = express();
 app.use(express.json());
 
-const MAX = 50;
+const LIMIT = 50;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const load = (file, fallback) =>
   existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : fallback;
@@ -15,7 +15,11 @@ let players = load("signups.json", []).map((p) => ({
   ...p,
   joinedAt: p.joinedAt ?? Date.now(),
 }));
-let settings = load("settings.json", { minTownHall: 1 });
+let settings = {
+  minTownHall: 1,
+  maxPlayers: LIMIT,
+  ...load("settings.json", {}),
+};
 
 const active = () => players.filter((p) => Date.now() - p.joinedAt < WEEK);
 const sorry = () =>
@@ -55,18 +59,35 @@ async function findPlayer(input) {
 app.get("/api/players", (req, res) => res.json(active()));
 app.get("/api/settings", (req, res) => res.json(settings));
 
-app.post("/api/settings", (req, res) => {
-  const { password, minTownHall } = req.body ?? {};
-  if (!process.env.ADMIN_PASSWORD || password !== process.env.ADMIN_PASSWORD) {
+app.use("/api/admin", (req, res, next) => {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password || req.body?.password !== password) {
     return res.status(401).json({ error: "Wrong password" });
   }
-  const level = Number(minTownHall);
-  if (!Number.isInteger(level) || level < 1 || level > 30) {
+  next();
+});
+
+app.post("/api/admin/login", (req, res) => res.json(settings));
+
+app.post("/api/admin/settings", (req, res) => {
+  const minTownHall = Number(req.body.minTownHall);
+  const maxPlayers = Number(req.body.maxPlayers);
+  const inRange = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  if (!inRange(minTownHall, 30)) {
     return res.status(400).json({ error: "Invalid Town Hall level" });
   }
-  settings = { minTownHall: level };
+  if (!inRange(maxPlayers, LIMIT)) {
+    return res.status(400).json({ error: `Max players must be 1 to ${LIMIT}` });
+  }
+  settings = { minTownHall, maxPlayers };
   save("settings.json", settings);
   res.json(settings);
+});
+
+app.post("/api/admin/reset", (req, res) => {
+  players = [];
+  save("signups.json", players);
+  res.json(players);
 });
 
 app.post("/api/verify", async (req, res) => {
@@ -87,7 +108,7 @@ app.post("/api/join", async (req, res) => {
       .status(409)
       .json({ error: "This account already joined this week" });
   }
-  if (players.length >= MAX)
+  if (players.length >= settings.maxPlayers)
     return res.status(409).json({ error: "War is full" });
   const entry = { ...player, joinedAt: Date.now() };
   players.push(entry);
