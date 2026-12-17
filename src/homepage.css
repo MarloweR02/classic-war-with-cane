@@ -1,18 +1,211 @@
-main {
-  max-width: 480px;
-  margin: 40px auto;
-  padding: 0 16px;
-  font-family: system-ui, sans-serif;
+@import url("https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap");
+
+:root {
+  --wood: #6b4226;
+  --wood-dark: #3d2414;
+  --parchment: #f3e2b8;
+  --gold: #ffc928;
+  --ink: #3b2a1a;
 }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Nunito", system-ui, sans-serif;
+  font-weight: 600;
+  background:
+    radial-gradient(circle at 50% 0, rgb(255 255 255 / 0.25), transparent 50%),
+    repeating-conic-gradient(#5c9e31 0 25%, #549329 0 50%) 0 0 / 80px 80px;
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+h1,
+h2,
+h3,
+button {
+  font-family: "Lilita One", Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+h1 {
+  text-align: center;
+  font-size: clamp(32px, 6vw, 54px);
+  color: var(--gold);
+  -webkit-text-stroke: 8px var(--wood-dark);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.card,
+dialog {
+  background: var(--parchment);
+  border: 6px solid var(--wood);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 3px var(--wood-dark),
+    0 12px 0 rgb(0 0 0 / 0.25);
+}
+
+.card {
+  padding: 0 18px 18px;
+}
+
+.card h2,
+dialog h2 {
+  margin: 0 -18px 16px;
+  padding: 10px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(#9a6237, var(--wood));
+  border-bottom: 4px solid var(--wood-dark);
+  text-shadow: 0 3px 0 var(--wood-dark);
+}
+
+.card h2 {
+  border-radius: 11px 11px 0 0;
+}
+
+.card ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: rank;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.card li {
+  counter-increment: rank;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #fff6dc;
+  border: 2px solid #c9a86a;
+  border-radius: 10px;
+}
+
+.card li::before {
+  content: counter(rank);
+  grid-row: span 2;
+  font:
+    22px "Lilita One",
+    sans-serif;
+  color: var(--wood);
+}
+
+.card li span {
+  font-size: 13px;
+  color: #7a6248;
+}
+
 form {
   display: flex;
   gap: 8px;
 }
+
 input {
   flex: 1;
-  padding: 10px;
+  min-width: 0;
+  padding: 12px;
+  font:
+    800 16px "Nunito",
+    sans-serif;
+  background: #fffaf0;
+  border: 3px solid var(--wood);
+  border-radius: 10px;
 }
+
 button {
-  padding: 10px 20px;
+  padding: 10px 22px;
+  font-size: 18px;
+  color: #fff;
+  background: linear-gradient(#a4e04a, #5fae1f);
+  border: 3px solid #2f5c0e;
+  border-radius: 12px;
+  box-shadow: 0 5px 0 #2f5c0e;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.45);
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+button:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #2f5c0e;
+}
+button:disabled {
+  filter: grayscale(1);
+  cursor: default;
+}
+
+.preview {
+  margin-top: 18px;
+  padding: 16px;
+  text-align: center;
+  background: #fff6dc;
+  border: 4px solid var(--gold);
+  border-radius: 14px;
+}
+
+.preview h3 {
+  margin: 0;
+  font-size: 28px;
+}
+
+dialog {
+  width: min(420px, 90vw);
+  padding: 0 18px 22px;
+  color: var(--ink);
+}
+dialog[open] {
+  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+dialog::backdrop {
+  background: rgb(20 10 0 / 0.75);
+  backdrop-filter: blur(3px);
+}
+dialog h2:not(:first-child) {
+  margin-top: 18px;
+  border-top: 4px solid var(--wood-dark);
+}
+dialog li {
+  margin-bottom: 8px;
+}
+dialog button {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
 }

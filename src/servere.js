@@ -8,36 +8,53 @@ const FILE = "signups.json";
 const MAX = 50;
 const players = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : [];
 
-app.get("/api/players", (req, res) => res.json(players));
-
-app.post("/api/join", async (req, res) => {
+async function findPlayer(input) {
   const tag =
     "#" +
-    String(req.body?.tag ?? "")
+    String(input ?? "")
       .trim()
       .toUpperCase()
       .replace(/^#/, "");
   if (!/^#[0289PYLQGRJCUV]{3,12}$/.test(tag)) {
-    return res.status(400).json({ error: "Invalid player tag" });
+    return { status: 400, error: "Invalid player tag" };
   }
+  try {
+    const r = await fetch(
+      `https://api.clashofclans.com/v1/players/${encodeURIComponent(tag)}`,
+      { headers: { Authorization: `Bearer ${process.env.COC_TOKEN}` } },
+    );
+    if (r.status === 404) return { status: 404, error: "Player not found" };
+    if (!r.ok) return { status: 502, error: `Clash API error (${r.status})` };
+    const d = await r.json();
+    return {
+      player: {
+        tag,
+        name: d.name,
+        level: d.expLevel,
+        townHall: d.townHallLevel,
+      },
+    };
+  } catch {
+    return { status: 502, error: "Could not reach the Clash API" };
+  }
+}
 
-  const r = await fetch(
-    `https://api.clashofclans.com/v1/players/${encodeURIComponent(tag)}`,
-    { headers: { Authorization: `Bearer ${process.env.COC_TOKEN}` } },
-  );
-  if (r.status === 404)
-    return res.status(404).json({ error: "Player not found" });
-  if (!r.ok)
-    return res.status(502).json({ error: `Clash API error (${r.status})` });
+app.get("/api/players", (req, res) => res.json(players));
 
-  if (players.some((p) => p.tag === tag)) {
-    return res.status(409).json({ error: "You already joined" });
+app.post("/api/verify", async (req, res) => {
+  const { player, status, error } = await findPlayer(req.body?.tag);
+  if (error) return res.status(status).json({ error });
+  res.json(player);
+});
+
+app.post("/api/join", async (req, res) => {
+  const { player, status, error } = await findPlayer(req.body?.tag);
+  if (error) return res.status(status).json({ error });
+  if (players.some((p) => p.tag === player.tag)) {
+    return res.status(409).json({ error: "Already on the list" });
   }
   if (players.length >= MAX)
     return res.status(409).json({ error: "War is full" });
-
-  const data = await r.json();
-  const player = { tag, name: data.name, townHall: data.townHallLevel };
   players.push(player);
   writeFileSync(FILE, JSON.stringify(players, null, 2));
   res.status(201).json(player);
