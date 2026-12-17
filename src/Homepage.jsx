@@ -109,9 +109,12 @@ function Homepage() {
           <p className="muted">One war per account each week.</p>
         </div>
         <div className="row">
-          <button className="ghost" onClick={() => popup.current.showModal()}>
-            War rules
-          </button>
+          <div className="row">
+            <button className="ghost" onClick={() => popup.current.showModal()}>
+              War rules
+            </button>
+            <AdminPanel minTH={minTH} onSave={setMinTH} />
+          </div>
           <AdminPanel minTH={minTH} onSave={setMinTH} />
         </div>
       </header>
