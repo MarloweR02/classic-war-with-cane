@@ -1,0 +1,18 @@
+main {
+  max-width: 480px;
+  margin: 40px auto;
+  padding: 0 16px;
+  font-family: system-ui, sans-serif;
+}
+form {
+  display: flex;
+  gap: 8px;
+}
+input {
+  flex: 1;
+  padding: 10px;
+}
+button {
+  padding: 10px 20px;
+  cursor: pointer;
+}
