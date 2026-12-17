@@ -37,7 +37,7 @@ export default function AdminPanel({ minTH, onSave }) {
         <h2>War settings</h2>
         <form onSubmit={submit}>
           <label htmlFor="level">Minimum Town Hall</label>
-          <div className="row">
+          <div className="row">class="ghost"
             <input id="level" type="number" min="1" max="30" value={level}
               onChange={(e) => setLevel(e.target.value)} required />
           </div>
