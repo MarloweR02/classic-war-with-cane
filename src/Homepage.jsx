@@ -114,6 +114,8 @@ function Homepage() {
           <AdminPanel
             settings={settings}
             onSettings={setSettings}
+            players={players}
+            onRoster={setPlayers}
             onReset={() => {
               setPlayers([])
               setFound(null)

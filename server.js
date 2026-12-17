@@ -21,19 +21,37 @@ let settings = {
   ...load("settings.json", {}),
 };
 
+// Banned tags, kept in bans.json
+let bans = load("bans.json", []);
+
+// Everyone who signed up in the last 7 days. Entries marked `cleared` were taken
+// off the roster by a roster reset, but still count against the weekly limit.
 const active = () => players.filter((p) => Date.now() - p.joinedAt < WEEK);
+const roster = () => active().filter((p) => !p.cleared);
+const savePlayers = () => save("signups.json", players);
+const saveBans = () => save("bans.json", bans);
+const isBanned = (tag) => bans.some((b) => b.tag === tag);
 const sorry = () =>
   `Sorry, this war is for Town Hall ${settings.minTownHall} and above.`;
 
+const normalizeTag = (input) =>
+  "#" +
+  String(input ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/^#/, "");
+const validTag = (tag) => /^#[0289PYLQGRJCUV]{3,12}$/.test(tag);
+
 async function findPlayer(input) {
-  const tag =
-    "#" +
-    String(input ?? "")
-      .trim()
-      .toUpperCase()
-      .replace(/^#/, "");
-  if (!/^#[0289PYLQGRJCUV]{3,12}$/.test(tag)) {
+  const tag = normalizeTag(input);
+  if (!validTag(tag)) {
     return { status: 400, error: "Invalid player tag" };
+  }
+  if (isBanned(tag)) {
+    return {
+      status: 403,
+      error: "This account is not allowed to join this war.",
+    };
   }
   try {
     const r = await fetch(
@@ -56,7 +74,7 @@ async function findPlayer(input) {
   }
 }
 
-app.get("/api/players", (req, res) => res.json(active()));
+app.get("/api/players", (req, res) => res.json(roster()));
 app.get("/api/settings", (req, res) => res.json(settings));
 
 app.use("/api/admin", (req, res, next) => {
@@ -84,10 +102,65 @@ app.post("/api/admin/settings", (req, res) => {
   res.json(settings);
 });
 
+// Full reset for the whole week: clears the roster and the weekly limit,
+// so everyone can join again.
 app.post("/api/admin/reset", (req, res) => {
   players = [];
-  save("signups.json", players);
+  savePlayers();
   res.json(players);
+});
+
+// Roster reset: empties the roster for a new war, but players who already
+// joined this week still can't sign up again until the week is over.
+app.post("/api/admin/reset-roster", (req, res) => {
+  players = active().map((p) => ({ ...p, cleared: true }));
+  savePlayers();
+  res.json(roster());
+});
+
+// Removes one player from the roster. They can sign up again unless banned.
+app.post("/api/admin/remove", (req, res) => {
+  const tag = normalizeTag(req.body.tag);
+  if (!roster().some((p) => p.tag === tag)) {
+    return res.status(404).json({ error: "That player is not on the roster" });
+  }
+  players = players.filter((p) => p.tag !== tag);
+  savePlayers();
+  res.json({ players: roster(), bans });
+});
+
+app.post("/api/admin/bans", (req, res) => res.json(bans));
+
+// Bans a tag, and takes it off the roster if it is there.
+app.post("/api/admin/ban", (req, res) => {
+  const tag = normalizeTag(req.body.tag);
+  if (!validTag(tag)) {
+    return res.status(400).json({ error: "Invalid player tag" });
+  }
+  if (!isBanned(tag)) {
+    bans.push({
+      tag,
+      name: players.find((p) => p.tag === tag)?.name ?? "",
+      note: String(req.body.note ?? "")
+        .trim()
+        .slice(0, 100),
+      bannedAt: Date.now(),
+    });
+    saveBans();
+  }
+  players = players.filter((p) => p.tag !== tag);
+  savePlayers();
+  res.json({ players: roster(), bans });
+});
+
+app.post("/api/admin/unban", (req, res) => {
+  const tag = normalizeTag(req.body.tag);
+  if (!isBanned(tag)) {
+    return res.status(404).json({ error: "That tag is not banned" });
+  }
+  bans = bans.filter((b) => b.tag !== tag);
+  saveBans();
+  res.json({ players: roster(), bans });
 });
 
 app.post("/api/verify", async (req, res) => {
@@ -108,11 +181,11 @@ app.post("/api/join", async (req, res) => {
       .status(409)
       .json({ error: "This account already joined this week" });
   }
-  if (players.length >= settings.maxPlayers)
+  if (roster().length >= settings.maxPlayers)
     return res.status(409).json({ error: "War is full" });
   const entry = { ...player, joinedAt: Date.now() };
   players.push(entry);
-  save("signups.json", players);
+  savePlayers();
   res.status(201).json(entry);
 });
 
