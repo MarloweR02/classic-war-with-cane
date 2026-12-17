@@ -1,46 +1,89 @@
-@import url("https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
 :root {
-  --wood: #6b4226;
-  --wood-dark: #3d2414;
-  --parchment: #f3e2b8;
-  --gold: #ffc928;
-  --ink: #3b2a1a;
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --line: #272b35;
+  --text: #eceef2;
+  --accent: #e9b949;
 }
-
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
-  min-height: 100vh;
-  color: var(--ink);
-  font-family: "Nunito", system-ui, sans-serif;
-  font-weight: 600;
-  background:
-    radial-gradient(circle at 50% 0, rgb(255 255 255 / 0.25), transparent 50%),
-    repeating-conic-gradient(#5c9e31 0 25%, #549329 0 50%) 0 0 / 80px 80px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.5 "Inter",
+    system-ui,
+    sans-serif;
 }
-
 main {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 32px 16px;
+  padding: 40px 20px;
 }
-
-h1,
-h2,
-h3,
-button {
-  font-family: "Lilita One", Impact, sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.5px;
-}
-
 h1 {
-  text-align: center;
-  font-size: clamp(32px, 6vw, 54px);
-  color: var(--gold);
-  -webkit-text-stroke: 8px var(--wood-dark);
-  paint-order: stroke fill;
-  text-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+}
+h3 {
+  margin: 20px 0 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.muted {
+  color: #949baa;
+}
+header,
+.card-head,
+.preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+header p {
+  margin: 4px 0 0;
+}
+
+.arena {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  height: 120px;
+  margin: 20px 0;
+  border-bottom: 4px solid #2f5c2a;
+}
+.hero {
+  width: 60px;
+  height: 55px;
+  animation: hop 1.2s ease-in-out infinite;
+}
+.hero:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.hero:nth-child(3) {
+  animation-delay: 0.8s;
+}
+.ball {
+  position: absolute;
+  bottom: 70px;
+  left: 15%;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  animation: toss 3s ease-in-out infinite alternate;
 }
 
 .columns {
@@ -49,163 +92,219 @@ h1 {
   gap: 20px;
   align-items: start;
 }
-
 .card,
 dialog {
-  background: var(--parchment);
-  border: 6px solid var(--wood);
-  border-radius: 18px;
-  box-shadow:
-    0 0 0 3px var(--wood-dark),
-    0 12px 0 rgb(0 0 0 / 0.25);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
 }
-
 .card {
-  padding: 0 18px 18px;
+  animation: rise 0.5s ease both;
+  transition: border-color 0.2s;
+}
+.card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.card:hover {
+  border-color: #3b4151;
 }
 
-.card h2,
-dialog h2 {
-  margin: 0 -18px 16px;
-  padding: 10px;
-  text-align: center;
-  color: #fff;
-  background: linear-gradient(#9a6237, var(--wood));
-  border-bottom: 4px solid var(--wood-dark);
-  text-shadow: 0 3px 0 var(--wood-dark);
+progress {
+  width: 100%;
+  height: 4px;
+  margin-top: 12px;
+  appearance: none;
+  border: 0;
+  background: var(--line);
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: width 0.5s;
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
 }
 
-.card h2 {
-  border-radius: 11px 11px 0 0;
-}
-
-.card ol {
-  padding: 0;
+ol {
   list-style: none;
-  counter-reset: rank;
-  max-height: 420px;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 440px;
   overflow-y: auto;
 }
-
-.card li {
-  counter-increment: rank;
+ol li {
   display: grid;
-  grid-template-columns: 36px 1fr;
+  grid-template-columns: 24px 1fr auto;
   align-items: center;
-  margin-bottom: 8px;
-  padding: 8px;
-  background: #fff6dc;
-  border: 2px solid #c9a86a;
-  border-radius: 10px;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  animation: rise 0.35s ease both;
 }
-
-.card li::before {
-  content: counter(rank);
-  grid-row: span 2;
-  font:
-    22px "Lilita One",
-    sans-serif;
-  color: var(--wood);
+ol strong,
+ol small,
+.preview strong,
+.preview small,
+.rules strong,
+.rules span {
+  display: block;
 }
-
-.card li span {
-  font-size: 13px;
-  color: #7a6248;
+.badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.empty {
+  text-align: center;
+  padding: 24px 0;
 }
 
 form {
+  margin-top: 16px;
+}
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.row {
   display: flex;
   gap: 8px;
 }
-
 input {
   flex: 1;
   min-width: 0;
-  padding: 12px;
-  font:
-    800 16px "Nunito",
-    sans-serif;
-  background: #fffaf0;
-  border: 3px solid var(--wood);
-  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition: border-color 0.2s;
 }
-
+input:focus {
+  border-color: var(--accent);
+}
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 button {
-  padding: 10px 22px;
-  font-size: 18px;
-  color: #fff;
-  background: linear-gradient(#a4e04a, #5fae1f);
-  border: 3px solid #2f5c0e;
-  border-radius: 12px;
-  box-shadow: 0 5px 0 #2f5c0e;
-  text-shadow: 0 2px 0 rgb(0 0 0 / 0.45);
+  padding: 10px 16px;
+  font:
+    600 14px "Inter",
+    system-ui,
+    sans-serif;
+  border-radius: 8px;
   cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s;
 }
-
 button:hover:not(:disabled) {
-  filter: brightness(1.08);
+  transform: translateY(-1px);
+  filter: brightness(1.1);
 }
 button:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #2f5c0e;
+  transform: scale(0.97);
 }
 button:disabled {
-  filter: grayscale(1);
+  opacity: 0.45;
   cursor: default;
 }
-
-.preview {
-  margin-top: 18px;
-  padding: 16px;
-  text-align: center;
-  background: #fff6dc;
-  border: 4px solid var(--gold);
-  border-radius: 14px;
+.primary {
+  background: var(--accent);
+  color: #17130a;
+  border: 1px solid var(--accent);
 }
-
-.preview h3 {
-  margin: 0;
-  font-size: 28px;
+.ghost {
+  background: none;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.wide {
+  width: 100%;
+  margin-top: 16px;
+}
+.preview {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  animation: rise 0.3s ease both;
+}
+.error {
+  color: #f87171;
+}
+.success {
+  color: #4ade80;
 }
 
 dialog {
-  width: min(420px, 90vw);
-  padding: 0 18px 22px;
-  color: var(--ink);
+  width: min(440px, 92vw);
+  padding: 24px;
+  color: var(--text);
 }
 dialog[open] {
-  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
+  animation: rise 0.35s ease both;
 }
 dialog::backdrop {
-  background: rgb(20 10 0 / 0.75);
-  backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(4px);
 }
-dialog h2:not(:first-child) {
-  margin-top: 18px;
-  border-top: 4px solid var(--wood-dark);
+.rules {
+  list-style: none;
+  padding: 0;
 }
-dialog li {
-  margin-bottom: 8px;
-}
-dialog button {
-  display: block;
-  width: 100%;
-  margin-top: 20px;
+.rules li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-@keyframes pop {
+@keyframes rise {
   from {
-    transform: scale(0.6);
     opacity: 0;
+    transform: translateY(12px);
   }
 }
-@media (max-width: 640px) {
+@keyframes hop {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes toss {
+  25% {
+    bottom: 110px;
+  }
+  50% {
+    left: 50%;
+    bottom: 70px;
+  }
+  75% {
+    bottom: 110px;
+  }
+  to {
+    left: 84%;
+  }
+}
+
+@media (max-width: 680px) {
   .columns {
     grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] {
-    animation: none;
+  *,
+  *::backdrop {
+    animation: none !important;
+    transition: none !important;
   }
 }
