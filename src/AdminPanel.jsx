@@ -53,6 +53,8 @@ const RESETS = {
 
 export default function AdminPanel({ settings, onSettings, onReset, players, onRoster }) {
   const dialog = useRef(null)
+  const passwordRef = useRef(null)
+  const pressedOnBackdrop = useRef(false)
   const [password, setPassword] = useState('')
   const [unlocked, setUnlocked] = useState(false)
   const [form, setForm] = useState(settings)
@@ -61,22 +63,57 @@ export default function AdminPanel({ settings, onSettings, onReset, players, onR
   const [banNote, setBanNote] = useState('')
   const [confirming, setConfirming] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  function open() {
+    dialog.current.showModal()
+    // Focus after the dialog has rendered; autoFocus only fires on first mount
+    requestAnimationFrame(() => passwordRef.current?.focus())
+  }
 
   function close() {
+    dialog.current.close()
+  }
+
+  // Runs on every close path (Close button, Esc, backdrop click)
+  function resetState() {
     setPassword('')
     setUnlocked(false)
     setConfirming(null)
     setBanTag('')
     setBanNote('')
     setNotice(null)
+    setBusy(false)
+  }
+
+  // Esc: if a confirmation is open, cancel it first instead of closing the panel
+  function handleCancel(e) {
+    if (confirming) {
+      e.preventDefault()
+      setConfirming(null)
+    }
+  }
+
+  // Click outside: only close if the press AND the release both happened on the backdrop,
+  // so dragging a text selection out of the panel doesn't close it
+  function handleMouseDown(e) {
+    pressedOnBackdrop.current = e.target === dialog.current
+  }
+
+  function handleClick(e) {
+    if (pressedOnBackdrop.current && e.target === dialog.current) close()
+    pressedOnBackdrop.current = false
   }
 
   async function run(action) {
     setNotice(null)
+    setBusy(true)
     try {
       await action()
     } catch (err) {
       setNotice({ type: 'error', text: err.message })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -166,118 +203,133 @@ export default function AdminPanel({ settings, onSettings, onReset, players, onR
 
   return (
     <>
-      <button className="ghost" onClick={() => dialog.current.showModal()}>Admin</button>
-      <dialog ref={dialog} className="admin" onClose={close} aria-label="Admin">
+      <button className="ghost" onClick={open}>Admin</button>
+      <dialog
+        ref={dialog}
+        className="admin"
+        aria-labelledby="admin-title"
+        onCancel={handleCancel}
+        onMouseDown={handleMouseDown}
+        onClick={handleClick}
+        onClose={resetState}
+      >
         <div className="card-head">
-          <h2>{unlocked ? 'Admin dashboard' : 'Admin login'}</h2>
-          <button className="ghost" onClick={() => dialog.current.close()}>Close</button>
+          <h2 id="admin-title">{unlocked ? 'Admin dashboard' : 'Admin login'}</h2>
+          <button className="ghost" onClick={close}>Close</button>
         </div>
 
-        {!unlocked ? (
-          <form onSubmit={login}>
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              className="full"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoFocus
-            />
-            <button className="primary wide">Log in</button>
-          </form>
-        ) : (
-          <>
-            <h3>War settings</h3>
-            <form onSubmit={saveSettings}>
-              <label htmlFor="minTownHall">Minimum Town Hall</label>
-              <input className="full" max="30" {...field('minTownHall')} />
-              <label htmlFor="maxPlayers">How many can join</label>
-              <input className="full" max="50" {...field('maxPlayers')} />
-              <button className="primary wide">Save settings</button>
-            </form>
-
-            <h3>Roster ({players.length})</h3>
-            {players.length === 0 ? (
-              <p className="muted">The roster is empty.</p>
-            ) : (
-              <ul className="admin-list">
-                {players.map((p) => (
-                  <li key={p.tag}>
-                    <div>
-                      <strong>{p.name}</strong>
-                      <small className="muted">{p.tag} · TH{p.townHall}</small>
-                    </div>
-                    <div className="row">
-                      <button className="ghost small" onClick={() => removePlayer(p)}>Remove</button>
-                      <button className="danger small" onClick={() => banPlayer(p)}>Ban</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button className="ghost wide" onClick={exportRoster}>Export to Excel (.csv)</button>
-            {confirming ? (
-              <>
-                <p>{RESETS[confirming][1]}</p>
-                <button className="danger wide" onClick={() => reset(confirming)}>
-                  Yes, {RESETS[confirming][3].toLowerCase()}
-                </button>
-                <button className="ghost wide" onClick={() => setConfirming(null)}>Cancel</button>
-              </>
-            ) : (
-              <>
-                <button className="danger wide" onClick={() => setConfirming('roster')}>
-                  {RESETS.roster[3]}
-                </button>
-                <button className="danger wide" onClick={() => setConfirming('week')}>
-                  {RESETS.week[3]}
-                </button>
-                <p className="muted">
-                  Reset roster keeps this week’s one-war limit. Full reset also clears it.
-                </p>
-              </>
-            )}
-
-            <h3>Banned tags ({bans.length})</h3>
-            <form onSubmit={addBan}>
-              <label htmlFor="ban-tag">Player tag</label>
+        {/* Disables every control inside while a request is in flight */}
+        <fieldset disabled={busy}>
+          {!unlocked ? (
+            <form onSubmit={login}>
+              <label htmlFor="password">Password</label>
               <input
-                id="ban-tag"
+                ref={passwordRef}
+                id="password"
                 className="full"
-                value={banTag}
-                placeholder="#2PP0YQ"
-                onChange={(e) => setBanTag(e.target.value)}
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <label htmlFor="ban-note">Reason (optional)</label>
-              <input
-                id="ban-note"
-                className="full"
-                value={banNote}
-                maxLength={100}
-                onChange={(e) => setBanNote(e.target.value)}
-              />
-              <button className="primary wide">Ban tag</button>
+              <button className="primary wide">
+                {busy ? 'Logging in…' : 'Log in'}
+              </button>
             </form>
-            {bans.length > 0 && (
-              <ul className="admin-list">
-                {bans.map((b) => (
-                  <li key={b.tag}>
-                    <div>
-                      <strong>{b.name || b.tag}</strong>
-                      <small className="muted">
-                        {[b.name && b.tag, b.note].filter(Boolean).join(' · ')}
-                      </small>
-                    </div>
-                    <button className="ghost small" onClick={() => unban(b)}>Unban</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              <h3>War settings</h3>
+              <form onSubmit={saveSettings}>
+                <label htmlFor="minTownHall">Minimum Town Hall</label>
+                <input className="full" max="30" {...field('minTownHall')} />
+                <label htmlFor="maxPlayers">How many can join</label>
+                <input className="full" max="50" {...field('maxPlayers')} />
+                <button className="primary wide">
+                  {busy ? 'Saving…' : 'Save settings'}
+                </button>
+              </form>
+
+              <h3>Roster ({players.length})</h3>
+              {players.length === 0 ? (
+                <p className="muted">The roster is empty.</p>
+              ) : (
+                <ul className="admin-list">
+                  {players.map((p) => (
+                    <li key={p.tag}>
+                      <div>
+                        <strong>{p.name}</strong>
+                        <small className="muted">{p.tag} · TH{p.townHall}</small>
+                      </div>
+                      <div className="row">
+                        <button className="ghost small" onClick={() => removePlayer(p)}>Remove</button>
+                        <button className="danger small" onClick={() => banPlayer(p)}>Ban</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button className="ghost wide" onClick={exportRoster}>Export to Excel (.csv)</button>
+              {confirming ? (
+                <>
+                  <p>{RESETS[confirming][1]}</p>
+                  <button className="danger wide" onClick={() => reset(confirming)}>
+                    Yes, {RESETS[confirming][3].toLowerCase()}
+                  </button>
+                  <button className="ghost wide" onClick={() => setConfirming(null)}>Cancel</button>
+                </>
+              ) : (
+                <>
+                  <button className="danger wide" onClick={() => setConfirming('roster')}>
+                    {RESETS.roster[3]}
+                  </button>
+                  <button className="danger wide" onClick={() => setConfirming('week')}>
+                    {RESETS.week[3]}
+                  </button>
+                  <p className="muted">
+                    Reset roster keeps this week’s one-war limit. Full reset also clears it.
+                  </p>
+                </>
+              )}
+
+              <h3>Banned tags ({bans.length})</h3>
+              <form onSubmit={addBan}>
+                <label htmlFor="ban-tag">Player tag</label>
+                <input
+                  id="ban-tag"
+                  className="full"
+                  value={banTag}
+                  placeholder="#2PP0YQ"
+                  onChange={(e) => setBanTag(e.target.value)}
+                  required
+                />
+                <label htmlFor="ban-note">Reason (optional)</label>
+                <input
+                  id="ban-note"
+                  className="full"
+                  value={banNote}
+                  maxLength={100}
+                  onChange={(e) => setBanNote(e.target.value)}
+                />
+                <button className="primary wide">Ban tag</button>
+              </form>
+              {bans.length > 0 && (
+                <ul className="admin-list">
+                  {bans.map((b) => (
+                    <li key={b.tag}>
+                      <div>
+                        <strong>{b.name || b.tag}</strong>
+                        <small className="muted">
+                          {[b.name && b.tag, b.note].filter(Boolean).join(' · ')}
+                        </small>
+                      </div>
+                      <button className="ghost small" onClick={() => unban(b)}>Unban</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </fieldset>
 
         <p role="status" className={notice?.type}>{notice?.text}</p>
       </dialog>

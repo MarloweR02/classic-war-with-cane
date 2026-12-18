@@ -5,6 +5,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const app = express();
 app.use(express.json());
 
+app.use((req, res, next) => {
+  console.log(new Date().toISOString(), req.method, req.url);
+  next();
+});
+
 const LIMIT = 50;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const load = (file, fallback) =>
@@ -59,7 +64,10 @@ async function findPlayer(input) {
       { headers: { Authorization: `Bearer ${process.env.COC_TOKEN}` } },
     );
     if (r.status === 404) return { status: 404, error: "Player not found" };
-    if (!r.ok) return { status: 502, error: `Clash API error (${r.status})` };
+    if (!r.ok) {
+      console.log("Clash API status:", r.status, await r.text());
+      return { status: 502, error: `Clash API error (${r.status})` };
+    }
     const d = await r.json();
     return {
       player: {
@@ -69,7 +77,8 @@ async function findPlayer(input) {
         townHall: d.townHallLevel,
       },
     };
-  } catch {
+  } catch (e) {
+    console.log("Clash fetch failed:", e);
     return { status: 502, error: "Could not reach the Clash API" };
   }
 }
